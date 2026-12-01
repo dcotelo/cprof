@@ -44,6 +44,20 @@ jobs:
       - name: suite
         run: bash tests/run.sh
 
+  test-linux:
+    # GNU userland and the file credential store: date -d, stat -c, no
+    # keychain. The macOS job above stays the bash 3.2 gate; this one catches
+    # a BSD-only flag before it reaches a Linux user.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: shell version
+        run: /bin/bash --version | head -1
+      - name: suite
+        run: bash tests/run.sh
+
   manifest:
     runs-on: ubuntu-latest
     steps:
