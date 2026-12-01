@@ -172,7 +172,7 @@ cp_agents_rows() {
   # Both globs go straight to stat, with no per-file shell loop: an unmatched
   # glob stays literal, stat's "No such file" for it is discarded, and the
   # other files still print.
-  cands="$(stat -f "%N${tab}%B${tab}%m${tab}%z" "$dir"/agent-*.jsonl "$dir"/agent-*.meta.json 2>/dev/null \
+  cands="$(cp_stat_agents "$dir"/agent-*.jsonl "$dir"/agent-*.meta.json \
     | awk -F '\t' -v now="$now" -v win="$win" '
         NF != 4 { next }
         $1 ~ /\.meta\.json$/ { p = $1; sub(/\.meta\.json$/, ".jsonl", p); mm[p] = $3; next }

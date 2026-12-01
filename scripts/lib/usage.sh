@@ -166,7 +166,7 @@ cp_time_epoch() {
     *) base="$s"; off='+00:00' ;;
   esac
   base="${base%%.*}"
-  epoch="$(TZ=UTC date -j -f '%Y-%m-%dT%H:%M:%S' "$base" +%s 2>/dev/null)" || return 1
+  epoch="$(cp_epoch_utc "$base")" || return 1
   case "$epoch" in ''|*[!0-9]*) return 1 ;; esac
   hh="${off:1:2}"; mm="${off:4:2}"
   case "$hh" in [01][0-9]|2[0-3]) ;; *) return 1 ;; esac

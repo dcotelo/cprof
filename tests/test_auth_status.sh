@@ -8,6 +8,8 @@ trap cp_t_teardown EXIT
 CLI="$(cd "$(dirname "$0")/.." && pwd -P)/scripts/cprof"
 CP_LIB_DIR="$(cd "$(dirname "$0")/../scripts/lib" && pwd -P)"
 export CP_KEYCHAIN_SERVICE="Claude Code-credentials"
+# shellcheck source=../scripts/lib/platform.sh
+. "$CP_LIB_DIR/platform.sh"
 # shellcheck source=../scripts/lib/auth.sh
 . "$CP_LIB_DIR/auth.sh"
 

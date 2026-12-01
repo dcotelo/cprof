@@ -207,7 +207,7 @@ cp_cmd_list() {
 }
 
 cp_cmd_which() {
-  local cfg line name reason dir fallback pct note CP_COLOR_ON=0 cached
+  local cfg line name reason dir fallback pct note CP_COLOR_ON=0 cached store
   cfg="$(cp_config_read)" || return 1
   # cp_colorize (color.sh) reads CP_COLOR_ON via dynamic scoping, a cross-file
   # read shellcheck can't trace.
@@ -242,8 +242,10 @@ cp_cmd_which() {
   fi
   reason="$reason$note"
   if cp_profile_is_native "$cfg" "$name"; then
-    printf '%s\tnative (keychain)\t%s\n' \
-      "$(cp_colorize "$(cp_color_for "$cfg" "$name")" "$name")" "$reason" | cp_table
+    store='file'
+    cp_uses_keychain && store='keychain'
+    printf '%s\tnative (%s)\t%s\n' \
+      "$(cp_colorize "$(cp_color_for "$cfg" "$name")" "$name")" "$store" "$reason" | cp_table
   else
     dir="$(cp_profile_dir "$cfg" "$name")"
     printf '%s\t%s\t%s\n' \

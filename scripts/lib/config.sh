@@ -2,6 +2,11 @@
 # shellcheck shell=bash
 # Config file ownership: paths, read/validate/write, profile field lookups.
 
+# Every entry point sources this file first, so it brings in the platform
+# seams the other libs rely on.
+# shellcheck source=lib/platform.sh
+. "$(dirname "${BASH_SOURCE[0]}")/platform.sh"
+
 # The tool was called claudeprofile before 0.4.0. An explicit path always wins,
 # under either variable name, so an existing setup keeps working; otherwise the
 # default is the new path and anything at the old one is adopted below.
@@ -46,7 +51,7 @@ cp_state_key() {
   # as well, so two names can never map to the same file.
   case "$name" in
     ''|.|..|h-*|*[!A-Za-z0-9._@+-]*)
-      printf 'h-%s\n' "$(printf '%s' "$name" | shasum -a 256 | cut -c1-32)" ;;
+      printf 'h-%s\n' "$(printf '%s' "$name" | cp_sha256 | cut -c1-32)" ;;
     *) printf '%s\n' "$name" ;;
   esac
 }

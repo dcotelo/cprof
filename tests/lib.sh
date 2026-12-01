@@ -35,6 +35,10 @@ cp_t_setup() {
   unset CPROF_NO_UPDATE_CHECK CP_UPDATE_URL
   # The agents clock seam: a developer's shell must not pin "now" for the fixtures.
   unset CP_AGENTS_NOW
+  # The credential-store seam. Fixtures default to the macOS keychain, backed
+  # by the CP_SECURITY_BIN stub, so those paths run on every host; the Linux
+  # file store is exercised by tests that set CP_OS=Linux themselves.
+  export CP_OS=Darwin
   # The config panel seams: a developer's shell must not pick the fzf binary or
   # pretend to a terminal for the fixtures.
   unset CP_FZF_BIN CP_PANEL_ASSUME_TTY
@@ -80,6 +84,58 @@ assert_fail() {
     CP_T_PASS=$((CP_T_PASS + 1))
     printf '  ok   %s (failed as expected)\n' "$*"
   fi
+}
+
+# Portable fixture helpers. The suite runs on macOS (BSD userland) in CI and on
+# Linux (GNU userland); each probes the tool rather than the OS name. GNU stat
+# accepts -f too (filesystem info) and exits 0, so -c is always tried first.
+
+# cp_t_mode <path> -> octal permission bits, e.g. 600.
+cp_t_mode() {
+  stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1" 2>/dev/null
+}
+
+# cp_t_birth <path> -> birth time in epoch seconds, with the macOS rule that
+# birth is never later than mtime (see cp_stat_agents in lib/platform.sh).
+cp_t_birth() {
+  local b m
+  if b="$(stat -c '%W' "$1" 2>/dev/null)"; then
+    m="$(stat -c '%Y' "$1")"
+    case "$b" in ''|*[!0-9]*|0) b="$m" ;; esac
+    [ "$b" -gt "$m" ] && b="$m"
+    printf '%s\n' "$b"
+  else
+    stat -f '%B' "$1"
+  fi
+}
+
+# cp_t_date <epoch> <+format> -> the epoch formatted in the local zone (prefix
+# TZ=UTC for UTC).
+cp_t_date() {
+  date -d "@$1" "$2" 2>/dev/null || date -r "$1" "$2"
+}
+
+# cp_t_birth_backdates -> true where setting a file's mtime into the past
+# drags its birth time back too (APFS). Linux keeps the real creation time, so
+# fixtures that age a file to plant an old birth cannot do it there.
+cp_t_birth_backdates() {
+  local f="$CP_T_TMP/.birth-probe" past
+  : > "$f"
+  past="$(( $(date +%s) - 3600 ))"
+  touch -t "$(cp_t_date "$past" '+%Y%m%d%H%M.%S')" "$f"
+  touch "$f"
+  [ "$(cp_t_birth "$f")" -le "$past" ]
+}
+
+# Immutable file flags (chflags uchg) exist on macOS and the BSDs only; Linux
+# has chattr +i, but it needs root. Tests that need a write to fail on a path
+# the writer could otherwise chmod back check this first.
+cp_t_has_file_flags() {
+  command -v chflags >/dev/null 2>&1
+}
+
+cp_t_skip() {
+  printf '  skip %s\n' "$1"
 }
 
 cp_t_summary() {

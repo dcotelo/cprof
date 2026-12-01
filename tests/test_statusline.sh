@@ -152,7 +152,7 @@ Context $(cp_usage_bar 5) 5% │ Usage $(cp_usage_bar 73) 73%" "$out" \
 # The 7-day figure is cache-only by nature: a Claude Code payload carries the
 # 5-hour window and the context, never the week, so this segment reads the
 # same cache `cprof list` fills and never fetches.
-wk_at="$(date -u -r $(( $(date +%s) + 3*86400 + 13*3600 + 30*60 )) '+%Y-%m-%dT%H:%M:%SZ')"
+wk_at="$(TZ=UTC cp_t_date $(( $(date +%s) + 3*86400 + 13*3600 + 30*60 )) '+%Y-%m-%dT%H:%M:%SZ')"
 wk_cache() {   # $1 = seven_day utilization
   printf '{"fetched_at":1,"five_hour":{"utilization":20},"seven_day":{"utilization":%s,"resets_at":"%s"},"limits":[]}\n' \
     "$1" "$wk_at" > "$CP_T_TMP/state/usage/work.json"
@@ -243,7 +243,7 @@ ag_one() {     # ag_one <id>: a running Explore agent
 }
 ag_one a1
 now="$(date +%s)"
-b="$(stat -f %B "$SA/agent-a1.jsonl")"
+b="$(cp_t_birth "$SA/agent-a1.jsonl")"
 ROW="⟳ Explore [opus-5.5]: Find callers ($(cp_agents_duration $((now + 5 - b))))"
 pl="$(printf '{"transcript_path":"%s"}' "$CP_T_TMP/proj/sess.jsonl")"
 agsl() { printf '%s' "$1" | CP_AGENTS_NOW=$((now + 5)) NO_COLOR=1 "$CLI" statusline --stdin; }

@@ -91,7 +91,7 @@ cp_panel_rows_all() {
     | (if ($s0|type) == "object" then $s0 else {} end) as $s
     | at($s; "lines") as $wl
     | ($layout|length) as $n
-    | [ range(0; $n) as $i
+    | ([ range(0; $n) as $i
         | (if $wl == null then "default"
            elif ($wl|type) == "array" and $wl[$i] == $layout[$i] then "set"
            else "rejected" end) as $st
@@ -99,7 +99,7 @@ cp_panel_rows_all() {
            value: ($layout[$i] | join(" ")), kind: "segments", con: $segs,
            action: "set", state: $st} ]
       + [ {id: "statusline.lines.\($n + 1)", label: "add a line", value: "",
-           kind: "segments", con: $segs, action: "set", state: "default"} ]
+           kind: "segments", con: $segs, action: "set", state: "default"} ])
       as $linerows
     | def int($id; $label; $sec; $k; $e; $lo; $hi):
         {id: $id, label: $label, value: $e, kind: "integer", con: "\($lo)..\($hi)",
@@ -426,8 +426,8 @@ cp_panel_fake_agents() {
       jq -cn --arg t "$hb" '{type: "user", message: {content: [{type: "tool_result",
         tool_use_id: "t1", content: [{type: "text", text: $t}]}]}}' >> "$f.jsonl"
     fi
-    touch -t "$(date -r "$((now - $5))" '+%Y%m%d%H%M.%S')" "$f.jsonl"
-    touch -t "$(date -r "$((now - $6))" '+%Y%m%d%H%M.%S')" "$f.meta.json"
+    touch -t "$(cp_epoch_fmt "$((now - $5))" '+%Y%m%d%H%M.%S')" "$f.jsonl"
+    touch -t "$(cp_epoch_fmt "$((now - $6))" '+%Y%m%d%H%M.%S')" "$f.meta.json"
   }
   _fa a1 Explore claude-opus-5-5 'Find the callers' 12 12
   _fa a2 general-purpose claude-sonnet-5 'Draft the migration' 45 45

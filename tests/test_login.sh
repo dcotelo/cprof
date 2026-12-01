@@ -50,9 +50,9 @@ chmod +x "$CP_CLAUDE_BIN"
 
 assert_ok "$CLI" login personal
 assert_eq 'true' "$([ -f "$CP_T_TMP/p/.credentials.json" ] && echo true)" 'credentials file created'
-assert_eq '600' "$(stat -f '%Lp' "$CP_T_TMP/p/.credentials.json")" 'credentials file is mode 600'
+assert_eq '600' "$(cp_t_mode "$CP_T_TMP/p/.credentials.json")" 'credentials file is mode 600'
 assert_eq 'ORIGINAL-BLOB' "$(cat "$KC")" 'keychain untouched by a well-behaved login'
-assert_eq '600' "$(stat -f '%Lp' "$CPROF_STATE_DIR/keychain.bak")" 'keychain backup is mode 600'
+assert_eq '600' "$(cp_t_mode "$CPROF_STATE_DIR/keychain.bak")" 'keychain backup is mode 600'
 
 # --- keychain-backed login (Claude Code >= 2.1) ------------------------------
 # Credentials land in a per-config-dir keychain item, never in the profile dir,

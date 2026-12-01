@@ -24,9 +24,13 @@ CP_BIN="$CP_PREFIX/bin"
 
 cp_fail() { printf 'cprof install: %s\n' "$*" >&2; exit 1; }
 
-# The CLI itself is macOS-only — credentials live in the macOS keychain — so
-# refuse early rather than install something that cannot work.
-[ "$(uname -s)" = Darwin ] || cp_fail 'cprof supports macOS only'
+# macOS keeps Claude Code credentials in the keychain, Linux in a file per
+# config dir; the CLI handles both. Anything else is untested, so refuse early
+# rather than install something that may not work.
+case "$(uname -s)" in
+  Darwin|Linux) ;;
+  *) cp_fail 'cprof supports macOS and Linux only' ;;
+esac
 command -v curl >/dev/null 2>&1 || cp_fail 'curl is required'
 command -v tar  >/dev/null 2>&1 || cp_fail 'tar is required'
 # jq is a runtime dependency, not an install-time one, but a cprof that cannot
@@ -34,7 +38,7 @@ command -v tar  >/dev/null 2>&1 || cp_fail 'tar is required'
 # stop here than to install something silently inert.
 # shellcheck disable=SC2016 # the backticks are display, not expansion
 command -v jq >/dev/null 2>&1 \
-  || cp_fail 'jq is required — `brew install jq`, or see https://jqlang.org/download/'
+  || cp_fail 'jq is required — `brew install jq`, `apt install jq`, or see https://jqlang.org/download/'
 
 cp_tag="${CPROF_VERSION:-}"
 cp_tarball="${CPROF_INSTALL_TARBALL:-}"

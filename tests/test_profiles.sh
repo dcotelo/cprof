@@ -18,7 +18,7 @@ cfg_get() { jq -r "$1" "$CPROF_CONFIG"; }
 assert_ok "$CLI" add personal --dir "$CP_T_TMP/p" --note 'Max'
 assert_eq 'personal' "$(cfg_get '.default')" 'first profile becomes default'
 assert_eq 'true' "$([ -d "$CP_T_TMP/p" ] && echo true)" 'add creates the directory'
-assert_eq '700'  "$(stat -f '%Lp' "$CP_T_TMP/p")" 'profile dir is mode 700'
+assert_eq '700'  "$(cp_t_mode "$CP_T_TMP/p")" 'profile dir is mode 700'
 
 # duplicate names rejected
 assert_fail "$CLI" add personal --dir "$CP_T_TMP/p2"

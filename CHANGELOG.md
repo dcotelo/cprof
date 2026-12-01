@@ -5,6 +5,16 @@ release workflow reads its notes from the section matching the tag.
 
 ## [Unreleased]
 
+## [0.19.0]
+
+### Added
+
+- run on Linux, with the file credential store in place of the keychain
+
+### Fixed
+
+- render the config panel on Linux
+
 ## [0.18.2]
 
 ### Changed

@@ -32,9 +32,7 @@ stub_fail() {
   chmod +x "$CP_CURL_BIN"
 }
 forget_cache() { rm -f "$CPROF_STATE_DIR"/update.json*; }
-# The suite runs on macOS in CI and on Linux locally for some contributors, and
-# the two stats disagree about how to ask for a mode.
-file_mode() { stat -f '%OLp' "$1" 2>/dev/null || stat -c '%a' "$1" 2>/dev/null; }
+file_mode() { cp_t_mode "$1"; }
 cached() { [ -f "$CPROF_STATE_DIR/update.json" ] && echo 1 || echo 0; }
 drop_plugin() { rm -rf "${HOME:?}/.claude/plugins/cache/m"; }
 add_plugin() {

@@ -5,12 +5,41 @@
 CP_CLAUDE_BIN="${CP_CLAUDE_BIN:-claude}"
 CP_SECURITY_BIN="${CP_SECURITY_BIN:-security}"
 
-# cp_creds_file <cfg> <name> -> path, or empty for a native profile
+# cp_creds_file <cfg> <name> -> path, or empty for a native profile on macOS,
+# whose credentials live in the bare keychain item. On Linux a native profile
+# keeps them in ~/.claude/.credentials.json like any other config dir.
 cp_creds_file() {
   local dir
   dir="$(cp_profile_dir "$1" "$2")"
-  [ -n "$dir" ] || return 0
+  if [ -z "$dir" ]; then
+    cp_uses_keychain && return 0
+    dir="$(cp_native_dir)"
+  fi
   printf '%s/.credentials.json\n' "$dir"
+}
+
+# The store every login lands in when CLAUDE_CONFIG_DIR is ignored: the bare
+# keychain item on macOS, ~/.claude/.credentials.json elsewhere. cp_cmd_login
+# snapshots it before a per-profile login and restores it if the login wrote
+# there instead of the profile directory.
+cp_shared_creds_read() {
+  local f
+  if cp_uses_keychain; then
+    cp_keychain_read
+    return
+  fi
+  f="$(cp_native_dir)/.credentials.json"
+  [ -f "$f" ] && cat "$f" 2>/dev/null
+}
+
+cp_shared_creds_write() {
+  local f
+  if cp_uses_keychain; then
+    cp_keychain_write "$1"
+    return
+  fi
+  f="$(cp_native_dir)/.credentials.json"
+  ( umask 077; printf '%s' "$1" > "$f" ) 2>/dev/null && chmod 600 "$f" 2>/dev/null
 }
 
 # cp_auth_status <cfg> <name> -> JSON on stdout, {} on failure
@@ -45,10 +74,15 @@ cp_keychain_service() {
     return 0
   fi
   printf '%s-%s\n' "$CP_KEYCHAIN_SERVICE" \
-    "$(printf '%s' "$dir" | shasum -a 256 | cut -c1-8)"
+    "$(printf '%s' "$dir" | cp_sha256 | cut -c1-8)"
 }
 
+# The keychain helpers below are macOS-only. Elsewhere there is no keychain,
+# so every item reads as absent and every write fails: callers that branch on
+# the store then take their file path, and none of them runs a `security`
+# that is not there.
 cp_keychain_read() {
+  cp_uses_keychain || return 1
   "$CP_SECURITY_BIN" find-generic-password -s "${1:-$CP_KEYCHAIN_SERVICE}" -a "${USER:-$(id -un)}" -w 2>/dev/null
 }
 
@@ -83,6 +117,7 @@ cp_refresh_ms_left() {
 }
 
 cp_keychain_write() {
+  cp_uses_keychain || return 1
   "$CP_SECURITY_BIN" add-generic-password -U \
     -a "${USER:-$(id -un)}" -s "${2:-$CP_KEYCHAIN_SERVICE}" -w "$1" >/dev/null 2>&1
 }
@@ -92,6 +127,7 @@ cp_keychain_write() {
 # instead of being overwritten. For the fallback backup: a recovery item must
 # never be clobbered.
 cp_keychain_create() {
+  cp_uses_keychain || return 1
   "$CP_SECURITY_BIN" add-generic-password \
     -a "${USER:-$(id -un)}" -s "${2:-$CP_KEYCHAIN_SERVICE}" -w "$1" >/dev/null 2>&1
 }
@@ -101,6 +137,7 @@ cp_keychain_create() {
 # must know the difference (is there a backup or not?) use this: `security`
 # exits 44 (errSecItemNotFound) for absent and something else for trouble.
 cp_keychain_status() {
+  cp_uses_keychain || return 1
   "$CP_SECURITY_BIN" find-generic-password -s "${1:-$CP_KEYCHAIN_SERVICE}" \
     -a "${USER:-$(id -un)}" >/dev/null 2>&1
   case $? in
@@ -111,6 +148,7 @@ cp_keychain_status() {
 }
 
 cp_keychain_delete() {
+  cp_uses_keychain || return 1
   "$CP_SECURITY_BIN" delete-generic-password \
     -a "${USER:-$(id -un)}" -s "${1:-$CP_KEYCHAIN_SERVICE}" >/dev/null 2>&1
 }
@@ -132,7 +170,7 @@ cp_cmd_login() {
   mkdir -p "$CP_STATE_DIR" || return 1
   chmod 700 "$CP_STATE_DIR" || return 1
   backup="$CP_STATE_DIR/keychain.bak"
-  before="$(cp_keychain_read)"
+  before="$(cp_shared_creds_read)"
   if [ -n "$before" ]; then
     ( umask 077; printf '%s' "$before" > "$backup" ) || return 1
     chmod 600 "$backup" || return 1
@@ -141,13 +179,17 @@ cp_cmd_login() {
   CLAUDE_CONFIG_DIR="$dir" "$CP_CLAUDE_BIN" auth login --claudeai
   rc=$?
 
-  after="$(cp_keychain_read)"
+  after="$(cp_shared_creds_read)"
   if [ -n "$before" ] && [ "$after" != "$before" ]; then
-    cp_warn 'login wrote to the shared keychain item instead of the profile directory'
-    if cp_keychain_write "$before"; then
-      cp_warn "keychain restored from $backup"
+    if cp_uses_keychain; then
+      cp_warn 'login wrote to the shared keychain item instead of the profile directory'
     else
-      cp_warn "COULD NOT RESTORE THE KEYCHAIN. Recover manually from $backup"
+      cp_warn "login wrote to $(cp_path_display "$(cp_native_dir)/.credentials.json") instead of the profile directory"
+    fi
+    if cp_shared_creds_write "$before"; then
+      cp_warn "shared credentials restored from $backup"
+    else
+      cp_warn "COULD NOT RESTORE THE SHARED CREDENTIALS. Recover manually from $backup"
     fi
     cp_warn 'per-profile logins are unsafe on this Claude Code version; aborting'
     return 1
