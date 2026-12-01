@@ -64,6 +64,18 @@ cp_epoch_utc() {
   fi
 }
 
+# cp_epoch_fmt <epoch> <+format> -> the epoch formatted in the local zone.
+# GNU date takes -d @<epoch>; BSD date takes -r <epoch>, which GNU reads as a
+# reference file instead.
+cp_epoch_fmt() {
+  case "${1:-}" in ''|*[!0-9]*) return 1 ;; esac
+  if [ "$(cp_date_dialect)" = gnu ]; then
+    date -d "@$1" "$2" 2>/dev/null
+  else
+    date -r "$1" "$2" 2>/dev/null
+  fi
+}
+
 # Which stat(1) dialect is here: "gnu" (stat -c) or "bsd" (stat -f).
 CP_STAT_DIALECT=''
 cp_stat_dialect() {
