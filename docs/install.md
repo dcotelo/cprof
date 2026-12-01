@@ -3,8 +3,18 @@
 What [Quickstart](../README.md#quickstart) steps 1 and 2 are doing, and why —
 the plugin-only path, what the installer writes, and how to update or remove it.
 
-Requires macOS and bash 3.2+ (the system shell). Homebrew pulls in `jq`; the
-usage feature also needs `curl`, which every supported macOS ships.
+Requires macOS or Linux, and bash 3.2+ (the system shell on macOS). Homebrew
+pulls in `jq`; the usage feature also needs `curl`, which every supported macOS
+ships. On Linux, install `jq` and `curl` from your package manager and use the
+curl installer below.
+
+**Where credentials live.** macOS Claude Code keeps them in the login
+keychain, one item per config directory; Linux Claude Code keeps them in
+`<config dir>/.credentials.json`, with `~/.claude/.credentials.json` for a
+native profile. cprof reads, swaps and guards whichever store the platform
+uses, so profiles, rules, usage and fallback behave the same on both. `cprof
+which` names the native profile's store: `native (keychain)` or
+`native (file)`.
 
 **Two pieces, and you can take either alone.** `brew` installs the CLI on
 `PATH`; the plugin installs the parts that only exist inside a Claude Code

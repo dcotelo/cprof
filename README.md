@@ -4,7 +4,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/dcotelo/cprof/ci.yml?style=for-the-badge&label=CI&labelColor=1a1b27&color=7aa2f7)](https://github.com/dcotelo/cprof/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-1a1b27?style=for-the-badge&color=414868)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-macOS-1a1b27?style=for-the-badge&color=7aa2f7)](#install)
+[![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-1a1b27?style=for-the-badge&color=7aa2f7)](#install)
 [![Bash](https://img.shields.io/badge/Bash-3.2%2B-1a1b27?style=for-the-badge&color=414868)](CONTRIBUTING.md#development)
 [![Requires](https://img.shields.io/badge/Requires-jq-1a1b27?style=for-the-badge&color=7aa2f7)](#install)
 [![Tests](https://img.shields.io/badge/Tests-1170%20assertions-1a1b27?style=for-the-badge&color=414868)](CONTRIBUTING.md#development)
@@ -76,8 +76,9 @@ claude plugin install cprof@dcotelo
 ```
 
 **[Quickstart](#quickstart)** walks the whole setup — profiles, rules, default —
-in about two minutes. Requires macOS; Homebrew pulls in `jq`, and usage data
-needs `curl`, which macOS ships. [Install details](docs/install.md) covers
+in about two minutes. Runs on macOS and Linux; Homebrew pulls in `jq`, and
+usage data needs `curl`, which macOS ships. On Linux, use the installer above
+with `jq` and `curl` from your package manager. [Install details](docs/install.md) covers
 the plugin-only path and updating.
 
 ### Why it is built this way
@@ -109,7 +110,8 @@ the plugin-only path and updating.
 
 ## Quickstart
 
-Five steps, about two minutes. Needs macOS.
+Five steps, about two minutes. Needs macOS or Linux (on Linux, swap step 1's
+`brew install` for the [installer](#install)).
 
 ```bash
 # 1. install the CLI (jq comes with it), and the plugin for the ambient parts
