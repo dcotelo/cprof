@@ -183,8 +183,8 @@ assert_eq "$CP_T_TMP/w/.credentials.json.bak" "$(jq -r .backup "$(cp_fallback_ma
 assert_eq 'file' "$(jq -r .backup_kind "$(cp_fallback_marker_file work)")" 'marker records the backup kind'
 assert_eq '2030-01-01T00:00:00Z' "$(jq -r .resets_at "$(cp_fallback_marker_file work)")" \
   'marker records the primary window reset time'
-perm="$(stat -f '%Sp' "$CP_T_TMP/w/.credentials.json.bak")"
-assert_eq '-rw-------' "$perm" 'backup file is mode 600'
+perm="$(cp_t_mode "$CP_T_TMP/w/.credentials.json.bak")"
+assert_eq '600' "$perm" 'backup file is mode 600'
 
 # --- already active: no-op, no double-swap ---------------------------------
 printf '{"claudeAiOauth":{"accessToken":"tok-personal-v2"}}' > "$CP_T_TMP/p/.credentials.json"
@@ -779,6 +779,10 @@ assert_eq 'true' "$(grep -q 'Bearer tok-work-original' "$CP_T_TMP/curl-auth-log"
 assert_eq 'false' "$(grep -q 'Bearer tok-personal' "$CP_T_TMP/curl-auth-log" && echo true || echo false)" \
   'the confirming fetch never authenticated as the live fallback token'
 
+# These cases make one write fail with the immutable flag, which only
+# macOS and the BSDs offer to an unprivileged user.
+if cp_t_has_file_flags; then
+
 # --- restore succeeds but the cache cannot be written: credentials are
 # restored, marker and backup stay so the next call finishes the job -------
 printf '{"claudeAiOauth":{"accessToken":"tok-personal"}}' > "$CP_T_TMP/w/.credentials.json"
@@ -843,6 +847,10 @@ chflags nouchg "$(cp_fallback_marker_file work)"
 cp_fallback_swap_back "$CFG" work
 assert_eq 'false' "$([ -f "$(cp_fallback_marker_file work)" ] && echo true || echo false)" \
   'the retry after a marker update failure completes'
+
+else
+  cp_t_skip "write-failure recovery cases need chflags uchg (macOS/BSD); CI covers them on macOS"
+fi
 
 # --- a malformed marker is left alone and reported, never acted on: an
 # empty backup would make the keychain calls default to the NATIVE item -----

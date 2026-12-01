@@ -49,7 +49,7 @@ assert_eq '42' "$(cp_usage_pct "$out" five_hour)" 'fetch returns five_hour utili
 assert_eq '18' "$(cp_usage_pct "$out" seven_day)" 'fetch returns seven_day utilization'
 assert_eq 'true' "$([ -f "$CP_T_TMP/state/usage/work.json" ] && echo true || echo false)" \
   'fetch writes the cache file'
-perm="$(stat -f '%Lp' "$CP_T_TMP/state/usage/work.json")"
+perm="$(cp_t_mode "$CP_T_TMP/state/usage/work.json")"
 assert_eq '600' "$perm" 'cache file is mode 600'
 
 # --- TTL: a fresh cache is served without calling curl again -------------
@@ -459,7 +459,7 @@ assert_eq '37' "$(printf '%s' "$fields" | cut -f5)" 'payload: field 5 is the con
 assert_eq "$(cp_usage_bar 37)" "$(printf '%s' "$fields" | cut -f6)" 'payload: field 6 is the context bar'
 assert_eq '32' "$(printf '%s' "$fields" | cut -f7)" 'payload: field 7 is the context SGR code'
 # resets_at as an RFC 3339 string works the same way
-iso="$(TZ=UTC date -j -f '%s' "$soon" '+%Y-%m-%dT%H:%M:%SZ')"
+iso="$(TZ=UTC cp_t_date "$soon" '+%Y-%m-%dT%H:%M:%SZ')"
 fields="$(printf '{"rate_limits":{"five_hour":{"used_percentage":91,"resets_at":"%s"}}}' "$iso" | "$CLI" usage --render fresh --stdin 2>/dev/null)"
 assert_eq '91	'"$(cp_usage_bar 91)"'	31	2h 19m' "$(printf '%s' "$fields" | cut -f1-4)" 'payload: an RFC 3339 resets_at is parsed'
 assert_eq '' "$(printf '%s' "$fields" | cut -f5)" 'payload: no context_window means an empty context field'

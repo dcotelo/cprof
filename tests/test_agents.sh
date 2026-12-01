@@ -106,11 +106,11 @@ assert_eq "running	haiku" "$(insp mc | cut -f1,3)" 'non-array content, non-strin
 # an mtime into the past drags birth with it, which the hiding and ordering
 # cases rely on.
 NOW="$(date +%s)"
-at()   { date -r "$1" '+%Y%m%d%H%M.%S'; }            # epoch -> touch -t stamp
+at()   { cp_t_date "$1" '+%Y%m%d%H%M.%S'; }            # epoch -> touch -t stamp
 age()  { touch -t "$(at $((NOW - $2)))" "$1"; }       # age <file> <seconds-ago>
 fut()  { touch -t "$(at $((NOW + $2)))" "$1"; }       # fut <file> <seconds-ahead>
 rows() { cp_agents_rows "$AG" "$NOW" "${1:-600}" "${2:-120}"; }
-birth() { stat -f %B "$AG/agent-$1.jsonl"; }
+birth() { cp_t_birth "$AG/agent-$1.jsonl"; }
 ageboth() { age "$AG/agent-$1.jsonl" "$2"; age "$AG/agent-$1.meta.json" "$2"; }
 RN=0
 fresh() { RN=$((RN + 1)); AG="$CP_T_TMP/rows$RN/subagents"; mkdir -p "$AG"; }
@@ -159,8 +159,12 @@ ag r1 '{"agentType":"E","description":"r1"}' "$(r_asst m)"; ageboth r1 100; ageb
 ag r2 '{"agentType":"E","description":"r2"}' "$(r_asst m)"; ageboth r2 50; ageboth r2 5
 ag f1 '{"agentType":"E","description":"f1","finished":true}' "$(r_asst m)"; ageboth f1 200; ageboth f1 30
 ag s1 '{"agentType":"E","description":"s1","stoppedByUser":true}' "$(r_asst m)"; ageboth s1 200; ageboth s1 10
-assert_eq "running r2 running r1 stopped s1 finished f1" "$(rows | cut -f1,4 | tr '\t\n' '  ' | sed 's/ $//')" \
-  'ordering: running newest first, then finished/stopped newest-ended first'
+if cp_t_birth_backdates; then
+  assert_eq "running r2 running r1 stopped s1 finished f1" "$(rows | cut -f1,4 | tr '\t\n' '  ' | sed 's/ $//')" \
+    'ordering: running newest first, then finished/stopped newest-ended first'
+else
+  cp_t_skip 'ordering: this filesystem cannot backdate a birth time with touch; CI covers it on macOS'
+fi
 
 fresh; ag a "$M" "$(r_asst claude-opus-5-5)"
 printf '%s\n' "$(r_asst x)" > "$AG/agent-nometa.jsonl"
