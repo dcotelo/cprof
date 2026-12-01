@@ -41,7 +41,7 @@ cp_sha256() {
 CP_DATE_DIALECT=''
 cp_date_dialect() {
   if [ -z "$CP_DATE_DIALECT" ]; then
-    if date -d '@0' +%s >/dev/null 2>&1; then
+    if command date -d '@0' +%s >/dev/null 2>&1; then
       CP_DATE_DIALECT='gnu'
     else
       CP_DATE_DIALECT='bsd'
@@ -77,10 +77,13 @@ cp_epoch_fmt() {
 }
 
 # Which stat(1) dialect is here: "gnu" (stat -c) or "bsd" (stat -f).
+# The probe runs the binary with `command`, past any shell function of the
+# same name: a wrapper that pipes stat through a filter exits 0 whatever stat
+# said, and would read as GNU on a Mac.
 CP_STAT_DIALECT=''
 cp_stat_dialect() {
   if [ -z "$CP_STAT_DIALECT" ]; then
-    if stat -c '%s' / >/dev/null 2>&1; then
+    if command stat -c '%s' / >/dev/null 2>&1; then
       CP_STAT_DIALECT='gnu'
     else
       CP_STAT_DIALECT='bsd'
