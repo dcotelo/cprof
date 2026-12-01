@@ -12,12 +12,14 @@
 | `cprof color <name> <colour>` | Set it directly; `auto` returns to the hashed colour |
 | `cprof color --text on\|off` | Whether the statusline badge's name is coloured too; on by default |
 | `cprof default <name>` | Set the default profile |
+| `cprof config` | Open an fzf panel over the statusline settings and the default profile, with a live preview and immediate writes; needs fzf and a terminal. See [Config panel](config.md) |
+| `cprof config undo` | Restore `~/.cprof.json.bak`, the file as it was before the panel's last write; one step deep |
 | `cprof pin [<name>] \| pin --clear` | Pin or unpin this repository |
 | `cprof rule add <path> <name>` | Route a directory tree to a profile |
 | `cprof rules` / `rule list` | Rules in the order resolution consults them |
 | `cprof rule rm <path>` | Drop a rule |
 | `cprof login <name>` | Sign a profile in, with keychain protection |
-| `cprof doctor` | Report unauthenticated profiles, expiring tokens, any profile at 90% or more of its 5-hour usage window, a statusline setting that did not take, and a newer cprof release if one is out |
+| `cprof doctor` | Report unauthenticated profiles, expiring tokens, any profile at 90% or more of its 5-hour usage window, a shared profile no longer following `~/.claude`, a statusline setting that did not take, and a newer cprof release if one is out |
 | `cprof usage [<name>]` | Usage bars (5h/7d) for every profile, or the full breakdown for one |
 | `cprof usage --render <name>` | Cache-only: a profile's 5h percentage, bar, and colour code, tab-separated, for the statusline; never calls the usage endpoint |
 | `cprof statusline [--stdin]` | The whole statusline: account, model, directory and branch, context and usage |

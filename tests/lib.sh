@@ -39,6 +39,9 @@ cp_t_setup() {
   # by the CP_SECURITY_BIN stub, so those paths run on every host; the Linux
   # file store is exercised by tests that set CP_OS=Linux themselves.
   export CP_OS=Darwin
+  # The config panel seams: a developer's shell must not pick the fzf binary or
+  # pretend to a terminal for the fixtures.
+  unset CP_FZF_BIN CP_PANEL_ASSUME_TTY
 }
 
 cp_t_teardown() {
