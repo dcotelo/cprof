@@ -61,6 +61,9 @@ printf 'KEYCHAIN-BLOB'
 STUB
 chmod +x "$CP_SECURITY_BIN"
 no_security() { [ -f "$CP_T_TMP/security-calls" ] && echo true || echo false; }
+# has <text> <needle> -> true, or the text itself so a failure shows it. A
+# function, not an inline case: bash 3.2 closes $( ) at a case pattern's ")".
+has() { case "$1" in *"$2"*) echo true ;; *) printf '%s\n' "$1" ;; esac; }
 
 mkdir -p "$CP_T_TMP/p" "$HOME/.claude"
 cp_t_write_config <<JSON
@@ -92,10 +95,10 @@ assert_eq 'false' "$(no_security)" 'Linux: security is never invoked'
 
 # --- which labels the native store -------------------------------------------
 out="$(cd "$CP_T_TMP" && CP_OS=Linux NO_COLOR=1 "$CLI" which)"
-assert_eq 'true' "$(case "$out" in *'native (file)'*) echo true ;; *) echo "$out" ;; esac)" \
+assert_eq 'true' "$(has "$out" 'native (file)')" \
   'Linux: which says native (file)'
 out="$(cd "$CP_T_TMP" && CP_OS=Darwin NO_COLOR=1 "$CLI" which)"
-assert_eq 'true' "$(case "$out" in *'native (keychain)'*) echo true ;; *) echo "$out" ;; esac)" \
+assert_eq 'true' "$(has "$out" 'native (keychain)')" \
   'macOS: which says native (keychain)'
 rm -f "$CP_T_TMP/security-calls"
 
@@ -147,7 +150,7 @@ assert_eq '1' "$rc" 'Linux: a login that hits the native file fails'
 assert_eq '{"claudeAiOauth":{"accessToken":"tok-native"}}' "$(cat "$CP_T_NATIVE")" \
   'Linux: the native file is restored'
 assert_eq '600' "$(cp_t_mode "$CP_T_NATIVE")" 'Linux: the restored native file is mode 600'
-assert_eq 'true' "$(case "$err" in *'.claude/.credentials.json instead of the profile directory'*) echo true ;; *) echo "$err" ;; esac)" \
+assert_eq 'true' "$(has "$err" '.claude/.credentials.json instead of the profile directory')" \
   'Linux: the warning names the native file'
 assert_eq 'false' "$(no_security)" 'Linux: login never invokes security'
 
